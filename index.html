@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Closet">
+<meta name="theme-color" content="#ffffff">
+<title>My Closet</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23174c3c'/><path d='M13 11a3 3 0 1 1 3 3v3L5 23h22l-11-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{--ink:#15191a;--soft:#5c6668;--line:#d5dbdb;--tile:#eef1f1;--accent:#174c3c;--danger:#a8211b;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.45 system-ui,sans-serif;-webkit-text-size-adjust:100%}
+h1,h2,p{margin:0}
+h1{font-size:28px;line-height:1.15;letter-spacing:-.02em}
+h2{font-size:22px;line-height:1.2;letter-spacing:-.01em}
+.soft{color:var(--soft)}
+.screen{max-width:760px;min-height:100vh;min-height:100dvh;margin:auto;display:flex;flex-direction:column}
+.screen>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 16px 12px}
+.body{flex:1;padding:0 16px 20px}
+.stack{display:grid;gap:14px;align-content:start}
+.bar{position:sticky;bottom:0;z-index:2;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+button,select,textarea{font:inherit;color:inherit}
+button{min-height:48px;padding:10px 18px;border:1px solid var(--line);border-radius:12px;background:#fff;font-weight:600;cursor:pointer;touch-action:manipulation}
+button:active{background:var(--tile)}
+button.main{background:var(--accent);border-color:var(--accent);color:#fff}
+button.danger{color:var(--danger)}
+button.quiet{border-color:transparent;padding-inline:10px}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.bar button{flex:1;min-height:58px}
+.bar .main{flex:2;font-size:19px}
+:focus-visible{outline:3px solid #2f8f73;outline-offset:2px}
+
+.filters{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 14px;scrollbar-width:none}
+.filters>*{flex:none}
+.filters select{min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;text-transform:capitalize}
+.filters select.on{border:2px solid var(--ink);font-weight:600}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px;padding:0 4px 20px;flex:1;align-content:start}
+#grid button{padding:0;border:0;border-radius:4px;overflow:hidden;aspect-ratio:3/4;background:var(--tile)}
+#grid img{display:block;width:100%;height:100%;object-fit:cover}
+#empty{flex:1;padding:12vh 32px;text-align:center}
+
+#stage{display:grid;place-items:center;min-height:58vh;background:var(--tile);padding:18px}
+#frame{position:relative}
+#frame canvas{position:absolute;inset:0;width:100%;height:100%}
+#cropBox{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px #000;outline:0;background:rgba(255,255,255,.12);touch-action:none;cursor:move}
+#cropBox button{position:absolute;width:48px;height:48px;min-height:0;padding:0;border:0;background:none;touch-action:none}
+#cropBox button::after{content:"";position:absolute;inset:13px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+[data-h=lt]{left:-25px;top:-25px}[data-h=rt]{right:-25px;top:-25px}[data-h=lb]{left:-25px;bottom:-25px}[data-h=rb]{right:-25px;bottom:-25px}
+#compare{display:flex;align-items:center;gap:12px;padding:12px 16px 0}
+input[type=range]{flex:1;min-width:0;height:44px;accent-color:var(--accent)}
+.tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 16px}
+.tools button{padding-inline:4px}
+
+fieldset{border:0;margin:0;padding:0;min-width:0}
+legend,.label{display:block;font-weight:600;padding:0;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative;display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 15px;border:1px solid var(--line);border-radius:23px;cursor:pointer}
+.chips label::first-letter,.cap::first-letter{text-transform:uppercase}
+.chips input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.chips label:has(:checked){background:var(--ink);border-color:var(--ink);color:#fff}
+.chips label:has(:focus-visible){outline:3px solid #2f8f73;outline-offset:2px}
+.dot{width:20px;height:20px;border-radius:50%;border:1px solid #9aa4a5}
+textarea{width:100%;min-height:92px;padding:12px;border:1px solid var(--line);border-radius:12px}
+#formPhoto{display:flex;align-items:center;gap:14px}
+#formPhoto img{width:84px;height:112px;object-fit:cover;border-radius:6px;background:var(--tile)}
+#itemForm .stack{gap:26px}
+
+#bigPhoto{display:block;width:100%;max-height:68vh;object-fit:contain;background:var(--tile)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:0}
+dt{color:var(--soft)}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.warn{padding:16px;border-radius:12px;background:#fdf0d5}
+.center{flex:1;display:grid;align-content:center;gap:20px;padding:24px;text-align:center}
+.center button{min-height:60px;font-size:19px}
+dialog{width:min(92vw,400px);border:0;border-radius:18px;padding:22px}
+dialog::backdrop{background:rgba(10,20,20,.5)}
+dialog form{display:grid;gap:18px}
+dialog p{white-space:pre-line}
+dialog div{display:flex;flex-direction:row-reverse;gap:10px}
+dialog button{flex:1}
+#busy{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(255,255,255,.82);font-size:20px;font-weight:600}
+</style>
+</head>
+<body>
+
+<main id="home" class="screen">
+  <header>
+    <div><h1>My Closet</h1><p id="count" class="soft" role="status"></p></div>
+    <button id="toBackup">Backup</button>
+  </header>
+  <div id="filters" class="filters"></div>
+  <div id="grid"></div>
+  <div id="empty" class="soft" hidden></div>
+  <div class="bar">
+    <button data-pick="gallery">Gallery</button>
+    <button data-pick="camera" class="main">Add item</button>
+  </div>
+</main>
+
+<main id="photo" class="screen" hidden>
+  <header><h2>Photo <span id="more" class="soft"></span></h2><button class="quiet" data-close>Cancel</button></header>
+  <div id="stage"><div id="frame">
+    <canvas id="beforeC"></canvas><canvas id="afterC"></canvas>
+    <div id="cropBox" hidden>
+      <button data-h="lt" aria-label="Top left corner, use arrow keys"></button><button data-h="rt" aria-label="Top right corner, use arrow keys"></button>
+      <button data-h="lb" aria-label="Bottom left corner, use arrow keys"></button><button data-h="rb" aria-label="Bottom right corner, use arrow keys"></button>
+    </div>
+  </div></div>
+  <div id="compare" hidden><span>Before</span><input id="slider" type="range" min="0" max="100" aria-label="Compare before and after"><span>After</span></div>
+  <div id="tools" class="tools">
+    <button id="retake">Retake</button><button id="cropBtn">Crop</button><button id="rotate">Rotate</button>
+    <button id="enhanceBtn" aria-pressed="false">Enhance</button><button id="reset" style="grid-column:1/-1" hidden>Undo all</button>
+  </div>
+  <div style="flex:1"></div>
+  <div id="photoBar" class="bar"><button id="usePhoto" class="main">Use photo</button></div>
+  <div id="cropBar" class="bar" hidden><button id="cropCancel">Cancel</button><button id="cropApply" class="main">Apply crop</button></div>
+</main>
+
+<main id="details" class="screen" hidden>
+  <header><h2 id="formTitle"></h2><button class="quiet" data-close>Cancel</button></header>
+  <form id="itemForm" style="display:contents">
+    <div class="body stack">
+      <div id="formPhoto"><img alt="Photo of this item"><button type="button" id="editPhoto">Edit photo</button></div>
+      <div id="fields" style="display:contents"></div>
+      <div><label class="label" for="notes">Notes</label><textarea id="notes" name="notes" maxlength="2000"></textarea></div>
+    </div>
+    <div class="bar"><button class="main">Save</button></div>
+  </form>
+</main>
+
+<main id="saved" class="screen" hidden>
+  <div class="center">
+    <h1>Saved</h1><p id="savedCount" class="soft"></p>
+    <button data-pick="camera" class="main">Add another</button>
+    <button data-pick="gallery">Add from gallery</button>
+    <button data-close>Done</button>
+  </div>
+</main>
+
+<main id="view" class="screen" hidden>
+  <header><h2 id="viewTitle" class="cap"></h2><button class="quiet" data-close>Close</button></header>
+  <img id="bigPhoto">
+  <div class="body stack" style="padding-top:16px">
+    <button id="showOriginal" aria-pressed="false">Show original photo</button>
+    <dl id="facts"></dl>
+  </div>
+  <div class="bar"><button id="delete" class="danger">Delete</button><button id="edit" class="main">Edit</button></div>
+</main>
+
+<main id="backup" class="screen" hidden>
+  <header><h2>Backup</h2><button class="quiet" data-close>Close</button></header>
+  <div class="body stack">
+    <div class="warn stack">
+      <p><strong>Clearing your browser data deletes your closet.</strong> Your photos are stored only in this browser on this device. There is no other copy unless you export one.</p>
+      <p><strong>On iPhone:</strong> add this site to your Home Screen and always open it from there. In a normal Safari tab, iOS can delete your closet if you don't open it for 7 days. Removing the Home Screen icon also deletes it.</p>
+    </div>
+    <p>A backup is one file with every photo and detail. Keep it somewhere other than this device, such as cloud storage.</p>
+    <button id="export" class="main">Export backup</button>
+    <button id="import">Import backup</button>
+    <p class="soft">Importing adds the backup to what is already here.</p>
+  </div>
+</main>
+
+<input id="camera" type="file" accept="image/*" capture="environment" hidden>
+<input id="gallery" type="file" accept="image/*" multiple hidden>
+<input id="importFile" type="file" hidden>
+<div id="busy" role="status" hidden></div>
+<dialog id="ask"><form method="dialog"><p></p><div><button value="ok" class="main"></button><button value="">Cancel</button></div></form></dialog>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const CHOICES = {
+  category: ['top', 'bottom', 'outerwear', 'shoes', 'accessory', 'traditional wear', 'other'],
+  colour: ['black', 'white', 'grey', 'beige', 'brown', 'red', 'orange', 'yellow', 'green', 'blue', 'navy', 'purple', 'pink', 'gold', 'silver', 'multicolour'],
+  occasions: ['casual', 'work', 'formal', 'party', 'wedding', 'sport', 'travel'],
+  warmth: ['light', 'medium', 'warm'],
+};
+const TITLES = {category: 'Category', colour: 'Main colour', occasions: 'Occasions', warmth: 'Warmth'};
+const CSS_COLOUR = {beige: '#dcc9a6', brown: '#76492b', red: '#c8262c', green: '#2f7d45', blue: '#2f6fd0', gold: '#c9a227', multicolour: 'conic-gradient(#d33,#eb3,#3a5,#38d,#93c,#d33)'};
+const BLOBS = ['photo', 'original', 'thumb'];
+
+let items = [], queue = [], draft = null, viewing = null, screen = 'home', retaking = false;
+let cur, enhanceOn = false, touched = false, crop;
+
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const plural = n => `${n} item${n === 1 ? '' : 's'}`;
+const describe = i => [i.colour, i.category].filter(Boolean).join(' ');
+
+/* ---------- storage ---------- */
+// items: details + small thumb, all loaded for the grid. photos: full-size pictures, loaded one at a time.
+// Pictures are stored as ArrayBuffers: Safari can lose Blobs that are read back and saved again.
+// Opened per operation: iOS drops long-lived connections while the camera is open.
+function store(mode, action) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('my-closet', 1);
+    open.onupgradeneeded = () => { for (const name of ['items', 'photos']) open.result.createObjectStore(name, {keyPath: 'id'}); };
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      try {
+        const tx = db.transaction(['items', 'photos'], mode), req = action(tx.objectStore('items'), tx.objectStore('photos'));
+        tx.oncomplete = () => { db.close(); resolve(req.result); };
+        tx.onabort = () => { db.close(); reject(tx.error || req.error); };
+      } catch (e) { db.close(); reject(e); }
+    };
+  });
+}
+const jpeg = buffer => new Blob([buffer], {type: 'image/jpeg'});
+async function loadPhotos(id) {
+  const p = await store('readonly', (_, photos) => photos.get(id));
+  if (!p) throw new Error('The photo is missing.');
+  return p;
+}
+async function refresh() {
+  items = (await store('readonly', s => s.getAll())).sort((a, b) => b.createdAt - a.createdAt);
+  renderHome();
+}
+function explain(e, what) {
+  console.error(e);
+  if (e?.name === 'QuotaExceededError') return `Storage is full. ${what}\n\nFree up space on this device or delete some items, then try again. Export a backup first to be safe.`;
+  return `${what}\n\n${e?.message || 'Unknown error'}`;
+}
+
+/* ---------- messages ---------- */
+function ask(text, ok, cancel = true) {
+  const d = $('ask'), [yes, no] = d.querySelectorAll('button');
+  d.querySelector('p').textContent = text;
+  yes.textContent = ok; no.hidden = !cancel; d.returnValue = '';
+  d.showModal();
+  return new Promise(r => d.addEventListener('close', () => r(d.returnValue === 'ok'), {once: true}));
+}
+const tell = text => ask(text, 'OK', false);
+async function run(label, failText, job) {
+  $('busy').textContent = label; $('busy').hidden = false;
+  await new Promise(r => setTimeout(r, 30)); // let the label paint
+  try { await job(); return true; }
+  catch (e) { $('busy').hidden = true; await tell(explain(e, failText)); return false; }
+  finally { $('busy').hidden = true; }
+}
+
+/* ---------- navigation: the phone's Back button returns to the grid ---------- */
+function show(name) {
+  if (screen === 'home' && name !== 'home') history.pushState(1, '');
+  $(screen).hidden = true; $(name).hidden = false; screen = name;
+  scrollTo(0, 0);
+}
+let leaving = false; // a double tap on Close must not go back twice and leave the site
+function leave() { if (!leaving) { leaving = true; history.back(); } }
+addEventListener('popstate', async () => {
+  leaving = false;
+  if (draft) {
+    history.pushState(1, '');
+    const left = queue.length - 1;
+    if (!await ask(draft.item ? 'Discard your changes?' : left > 0 ? `Discard this photo and the ${left} after it?` : 'Discard this photo?', 'Discard')) return;
+    draft = null; queue = [];
+    leave();
+  } else show('home');
+});
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = leave);
+
+/* ---------- picking photos ---------- */
+function pick(source, retake) { retaking = retake; $(source).click(); }
+document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pick(b.dataset.pick, false));
+for (const source of ['camera', 'gallery']) $(source).onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (!files.length) return;
+  if (retaking) {
+    if (await openPhoto(files[0], source)) queue.splice(1, 0, ...files.slice(1));
+    drawStage();
+  } else { queue = files; nextPhoto(source); }
+};
+async function nextPhoto(source) {
+  while (queue.length) {
+    draft = null;
+    if (await openPhoto(queue[0], source)) { fillForm({}); return showPhoto(); }
+    queue.shift();
+  }
+  if (screen !== 'home') leave();
+}
+const openPhoto = (file, source) => run('Opening photo…', 'This photo could not be opened. Try another one, or save it as a JPEG first.', async () => {
+  const c = await toCanvas(file, 1600), blob = await toJpeg(c);
+  draft = {item: null, ...draft, source, original: blob, photo: blob}; // photo === original means unedited
+  setCanvas(c);
+});
+
+/* ---------- image work ---------- */
+function newCanvas(w, h) { return el('canvas', {width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h))}); }
+async function toCanvas(blob, max) {
+  const img = new Image(), url = URL.createObjectURL(blob);
+  try {
+    img.src = url;
+    await img.decode();
+    const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = newCanvas(img.naturalWidth * k, img.naturalHeight * k), x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+const toJpeg = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('The browser ran out of memory for this photo.')), 'image/jpeg', .85));
+
+function enhance(src) {
+  const {width: w, height: h} = src, out = newCanvas(w, h), x = out.getContext('2d');
+  x.drawImage(src, 0, 0);
+  const img = x.getImageData(0, 0, w, h), d = img.data, n = w * h, lum = new Uint8Array(n), hist = new Uint32Array(256);
+  for (let i = 0; i < n; i++) hist[lum[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8]++;
+  const percentile = p => { let sum = 0, v = 0; while (v < 255 && (sum += hist[v]) < n * p) v++; return v; };
+  // Contrast: stretch the 1%-99% range. Gain is capped so a plain black or white garment keeps its colour.
+  const lo = percentile(.01), range = Math.max(1, percentile(.99) - lo), gain = Math.min(1.5, 255 / range);
+  const base = range < 255 ? lo * (255 - range * gain) / (255 - range) : 0;
+  const stretch = v => Math.min(255, Math.max(0, (v - lo) * gain + base));
+  // Brightness: only ever lift, and gently.
+  let mean = 0; for (let v = 0; v < 256; v++) mean += hist[v] * stretch(v) / 255 / n;
+  const gamma = Math.min(1, Math.max(.75, Math.log(.5) / Math.log(Math.min(.99, Math.max(.01, mean)))));
+  const lut = Float32Array.from({length: 256}, (_, v) => 255 * (stretch(v) / 255) ** gamma);
+  // Sharpness: add back local luminance detail (d is clamped to 0-255 by the browser).
+  for (let y = 0, i = 0; y < h; y++) for (let px = 0; px < w; px++, i++) {
+    const edge = y && px && y < h - 1 && px < w - 1 ? .25 * (4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - w] - lum[i + w]) : 0;
+    for (let k = i * 4; k < i * 4 + 3; k++) d[k] = lut[d[k]] + edge;
+  }
+  x.putImageData(img, 0, 0);
+  return out;
+}
+
+/* ---------- photo screen ---------- */
+function setCanvas(c) { cur = c; enhanceOn = touched = false; endCrop(); }
+function paint(target, src) { target.width = src.width; target.height = src.height; target.getContext('2d').drawImage(src, 0, 0); }
+function drawStage() {
+  const ratio = cur.width / cur.height;
+  $('frame').style.cssText = `aspect-ratio:${ratio};width:min(100%,calc(54vh * ${ratio}))`;
+  paint($('beforeC'), cur);
+  if (enhanceOn) { paint($('afterC'), enhance(cur)); $('slider').value = 50; $('slider').oninput(); }
+  $('afterC').hidden = $('compare').hidden = !enhanceOn;
+  $('enhanceBtn').ariaPressed = String(enhanceOn);
+  $('reset').hidden = !touched && !enhanceOn && draft.photo === draft.original;
+  $('more').textContent = queue.length > 1 ? `· ${queue.length - 1} more` : '';
+}
+function showPhoto() { show('photo'); drawStage(); }
+$('slider').oninput = () => $('afterC').style.clipPath = `inset(0 0 0 ${$('slider').value}%)`;
+$('retake').onclick = () => pick(draft.source || 'camera', true);
+$('enhanceBtn').onclick = () => run('Enhancing…', 'This photo could not be enhanced.', () => { enhanceOn = !enhanceOn; drawStage(); });
+$('rotate').onclick = () => {
+  const c = newCanvas(cur.height, cur.width), x = c.getContext('2d');
+  x.translate(c.width, 0); x.rotate(Math.PI / 2); x.drawImage(cur, 0, 0);
+  cur = c; touched = true; drawStage();
+};
+$('reset').onclick = () => run('Opening photo…', 'The original photo could not be opened.', async () => {
+  const c = await toCanvas(draft.original, 1600);
+  draft.photo = draft.original; setCanvas(c); drawStage();
+});
+$('usePhoto').onclick = async () => {
+  if (touched || enhanceOn) {
+    const ok = await run('Preparing photo…', 'This photo could not be prepared.', async () => { draft.photo = await toJpeg(enhanceOn ? $('afterC') : cur); });
+    if (!ok) return;
+  }
+  showForm();
+};
+
+/* crop box edges are fractions of the photo */
+function placeCrop() {
+  const s = $('cropBox').style;
+  s.left = crop.l * 100 + '%'; s.top = crop.t * 100 + '%'; s.right = (1 - crop.r) * 100 + '%'; s.bottom = (1 - crop.b) * 100 + '%';
+}
+function moveCrop(from, handle, dx, dy) {
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), min = .1, c = {...from};
+  if (!handle) {
+    dx = clamp(dx, -c.l, 1 - c.r); dy = clamp(dy, -c.t, 1 - c.b);
+    c.l += dx; c.r += dx; c.t += dy; c.b += dy;
+  } else {
+    if (handle[0] === 'l') c.l = clamp(c.l + dx, 0, c.r - min); else c.r = clamp(c.r + dx, c.l + min, 1);
+    if (handle[1] === 't') c.t = clamp(c.t + dy, 0, c.b - min); else c.b = clamp(c.b + dy, c.t + min, 1);
+  }
+  crop = c; placeCrop();
+}
+function cropMode(on) {
+  $('cropBox').hidden = $('cropBar').hidden = !on;
+  $('tools').hidden = $('photoBar').hidden = on;
+  $('compare').hidden = on || !enhanceOn;
+}
+const endCrop = () => cropMode(false);
+$('cropBtn').onclick = () => { crop = {l: .08, t: .08, r: .92, b: .92}; placeCrop(); cropMode(true); };
+$('cropCancel').onclick = endCrop;
+$('cropApply').onclick = () => {
+  const w = (crop.r - crop.l) * cur.width, h = (crop.b - crop.t) * cur.height, c = newCanvas(w, h);
+  c.getContext('2d').drawImage(cur, crop.l * cur.width, crop.t * cur.height, w, h, 0, 0, c.width, c.height);
+  cur = c; touched = true; endCrop(); drawStage();
+};
+$('cropBox').onpointerdown = e => {
+  const box = $('cropBox'), size = $('frame').getBoundingClientRect(), from = {...crop}, handle = e.target.dataset.h;
+  box.setPointerCapture(e.pointerId);
+  box.onpointermove = m => moveCrop(from, handle, (m.clientX - e.clientX) / size.width, (m.clientY - e.clientY) / size.height);
+  box.onpointerup = box.onpointercancel = () => box.onpointermove = null;
+};
+$('cropBox').onkeydown = e => {
+  const step = {ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02]}[e.key];
+  if (step) { e.preventDefault(); moveCrop(crop, e.target.dataset.h, ...step); }
+};
+
+/* ---------- details form ---------- */
+for (const [name, options] of Object.entries(CHOICES)) {
+  const multi = name === 'occasions', required = name === 'category';
+  const chips = el('div', {className: 'chips'});
+  for (const value of multi || required ? options : ['', ...options]) {
+    const label = el('label', {}, el('input', {type: multi ? 'checkbox' : 'radio', name, value, required}));
+    if (name === 'colour' && value) { const dot = el('span', {className: 'dot'}); dot.style.background = CSS_COLOUR[value] || value; label.append(dot); }
+    label.append(el('span', {className: 'cap', style: 'display:inline-block', textContent: value || 'not set'}));
+    chips.append(label);
+  }
+  $('fields').append(el('fieldset', {}, el('legend', {textContent: TITLES[name] + (required ? ' (required)' : '')}), chips));
+
+  const select = el('select', {id: 'f-' + name, ariaLabel: 'Filter by ' + TITLES[name].toLowerCase(), onchange: () => renderHome()},
+    el('option', {value: '', textContent: TITLES[name]}), ...options.map(o => el('option', {value: o, textContent: o})));
+  $('filters').append(select);
+}
+$('filters').append(el('button', {id: 'clear', className: 'quiet', textContent: 'Clear', onclick: () => {
+  for (const s of $('filters').querySelectorAll('select')) s.value = '';
+  renderHome();
+}}));
+
+function fillForm(item) {
+  for (const input of $('fields').querySelectorAll('input'))
+    input.checked = input.name === 'occasions' ? !!item.occasions?.includes(input.value) : input.value === (item[input.name] || '');
+  $('notes').value = item.notes || '';
+}
+function setPhoto(img, blob) { URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob); }
+function showForm() {
+  setPhoto($('formPhoto').querySelector('img'), draft.photo);
+  $('formTitle').textContent = draft.item ? 'Edit item' : 'Details';
+  show('details');
+}
+$('editPhoto').onclick = async () => {
+  // An item opened for editing has no canvas yet; a new photo keeps its editing state.
+  if (draft.loaded === false) {
+    const ok = await run('Opening photo…', 'This photo could not be opened.', async () => setCanvas(await toCanvas(draft.photo, 1600)));
+    if (!ok) return;
+    draft.loaded = true;
+  }
+  showPhoto();
+};
+$('itemForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(e.target), old = draft.item, now = Date.now();
+  const ok = await run('Saving…', 'This item was not saved.', async () => {
+    const item = {
+      id: old?.id || `${now}-${Math.random().toString(36).slice(2, 10)}`,
+      createdAt: old?.createdAt || now, updatedAt: now,
+      category: f.get('category'), colour: f.get('colour') || '', occasions: f.getAll('occasions'), warmth: f.get('warmth') || '', notes: f.get('notes').trim(),
+      thumb: old?.thumb,
+    };
+    let full;
+    if (draft.photo !== draft.savedPhoto) {
+      item.thumb = await (await toJpeg(await toCanvas(draft.photo, 480))).arrayBuffer();
+      full = {id: item.id, photo: await draft.photo.arrayBuffer(), original: draft.original === draft.photo ? null : await draft.original.arrayBuffer()};
+    }
+    await store('readwrite', (s, photos) => { if (full) photos.put(full); return s.put(item); });
+    draft = null;
+    navigator.storage?.persist?.().catch(() => {}); // ask the browser not to evict the closet
+    if (old) viewing = item.id;
+  });
+  if (!ok) return;
+  await run('Loading…', 'The item was saved, but the closet could not be reloaded. Reopen the site.', refresh);
+  if (old) return showItem(viewing);
+  queue.shift();
+  if (queue.length) return nextPhoto('gallery');
+  $('savedCount').textContent = `${plural(items.length)} in your closet`;
+  show('saved');
+};
+
+/* ---------- browsing ---------- */
+function renderHome() {
+  const want = Object.fromEntries(Object.keys(CHOICES).map(k => [k, $('f-' + k).value]));
+  const active = Object.values(want).some(Boolean);
+  const list = items.filter(i => Object.entries(want).every(([k, v]) => !v || (k === 'occasions' ? i.occasions.includes(v) : i[k] === v)));
+  for (const k in want) $('f-' + k).classList.toggle('on', !!want[k]);
+  $('clear').hidden = !active;
+  $('filters').hidden = !items.length;
+  $('count').textContent = active ? `Showing ${list.length} of ${plural(items.length)}` : plural(items.length);
+  $('grid').querySelectorAll('img').forEach(i => URL.revokeObjectURL(i.src));
+  $('grid').replaceChildren(...list.map(i => el('button', {onclick: () => showItem(i.id)},
+    el('img', {loading: 'lazy', alt: describe(i), src: URL.createObjectURL(jpeg(i.thumb))}))));
+  $('grid').hidden = !list.length; $('empty').hidden = !!list.length;
+  $('empty').textContent = items.length ? 'Nothing matches these filters.' : 'Your closet is empty. Tap Add item and photograph the first thing you see.';
+}
+const find = () => items.find(i => i.id === viewing);
+async function showItem(id) {
+  viewing = id;
+  const i = find();
+  $('viewTitle').textContent = describe(i);
+  $('bigPhoto').alt = describe(i);
+  setPhoto($('bigPhoto'), jpeg(i.thumb)); // replaced by the full photo below
+  $('showOriginal').hidden = true; $('showOriginal').ariaPressed = 'false';
+  $('facts').replaceChildren(...[['Occasions', i.occasions.join(', ')], ['Warmth', i.warmth], ['Notes', i.notes]]
+    .filter(([, v]) => v).flatMap(([k, v]) => [el('dt', {textContent: k}), el('dd', {className: k === 'Notes' ? '' : 'cap', textContent: v})]));
+  show('view');
+  try {
+    const full = await loadPhotos(id);
+    if (viewing !== id || find() !== i) return;
+    setPhoto($('bigPhoto'), jpeg(full.photo));
+    $('showOriginal').hidden = !full.original;
+    $('showOriginal').onclick = e => {
+      const on = e.target.ariaPressed !== 'true';
+      e.target.ariaPressed = String(on);
+      setPhoto($('bigPhoto'), jpeg(on ? full.original : full.photo));
+    };
+  } catch (e) { tell(explain(e, 'The full-size photo could not be opened.')); }
+}
+$('edit').onclick = () => run('Opening…', 'This item could not be opened for editing.', async () => {
+  const item = find(), full = await loadPhotos(item.id), photo = jpeg(full.photo);
+  queue = [];
+  draft = {item, photo, savedPhoto: photo, original: full.original ? jpeg(full.original) : photo, loaded: false};
+  fillForm(item); showForm();
+});
+$('delete').onclick = async () => {
+  if (!await ask(`Delete this ${describe(find())}? The photo and details can't be recovered.`, 'Delete')) return;
+  if (await run('Deleting…', 'This item was not deleted.', async () => { await store('readwrite', (s, photos) => { photos.delete(viewing); return s.delete(viewing); }); await refresh(); })) leave();
+};
+
+/* ---------- backup: magic, header length, JSON header, then the raw photos in order ---------- */
+const MAGIC = 'MYCLOSET1\n';
+$('toBackup').onclick = () => show('backup');
+$('export').onclick = async () => {
+  if (!items.length) return tell('Your closet is empty, so there is nothing to back up yet.');
+  const parts = [], meta = [];
+  const ok = await run('Preparing backup…', 'The backup was not created.', async () => {
+    for (const i of items) {
+      const all = {...i, ...await loadPhotos(i.id)};
+      for (const k of BLOBS) { if (all[k]) parts.push(jpeg(all[k])); all[k] = all[k]?.byteLength || 0; }
+      meta.push(all);
+    }
+  });
+  if (!ok) return;
+  const head = new TextEncoder().encode(JSON.stringify({exportedAt: Date.now(), items: meta}));
+  const size = new DataView(new ArrayBuffer(4)); size.setUint32(0, head.length);
+  const day = new Date(), name = `my-closet-${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}.closet`;
+  const file = new File([MAGIC, size, head, ...parts], name, {type: 'application/octet-stream'});
+  // This tap is also what lets iOS open the share sheet after a long preparation.
+  if (!await ask(`Backup of ${plural(items.length)} is ready (${(file.size / 1e6).toFixed(1)} MB).`, 'Save file')) return;
+  // Downloads are unreliable in iOS Home Screen apps, so use the share sheet ("Save to Files") there.
+  if (navigator.standalone && navigator.canShare?.({files: [file]})) {
+    try { await navigator.share({files: [file]}); } catch (e) { if (e.name !== 'AbortError') tell(explain(e, 'The backup was not exported.')); }
+    return;
+  }
+  const a = el('a', {href: URL.createObjectURL(file), download: name});
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  tell(`Saving ${name}\n\nCheck that it is in your downloads, then copy it somewhere safe.`);
+};
+
+async function readBackup(file) {
+  const bad = why => new Error(why);
+  const start = await file.slice(0, 14).arrayBuffer();
+  if (start.byteLength < 14 || new TextDecoder().decode(start.slice(0, 10)) !== MAGIC) throw bad('This is not a My Closet backup file.');
+  let pos = 14 + new DataView(start).getUint32(10), head;
+  try { head = JSON.parse(await file.slice(14, pos).text()); } catch { throw bad('The backup file is damaged.'); }
+  if (!Array.isArray(head?.items)) throw bad('The backup file is damaged.');
+  const known = (k, v) => CHOICES[k].includes(v) ? v : '';
+  const list = head.items.map(m => {
+    const item = {
+      id: m.id, createdAt: Number(m.createdAt) || 0, updatedAt: Number(m.updatedAt) || 0,
+      category: known('category', m.category) || 'other', colour: known('colour', m.colour), warmth: known('warmth', m.warmth),
+      occasions: CHOICES.occasions.filter(o => m.occasions?.includes?.(o)), notes: String(m.notes || ''),
+    };
+    if (typeof m.id !== 'string' || !m.id || !m.photo || !m.thumb || BLOBS.some(k => !Number.isInteger(m[k]) || m[k] < 0)) throw bad('The backup file is damaged.');
+    for (const k of BLOBS) { item[k] = m[k] ? file.slice(pos, pos + m[k]) : null; pos += m[k]; }
+    return item;
+  });
+  if (pos !== file.size) throw bad('The backup file is incomplete.');
+  return list;
+}
+$('import').onclick = () => $('importFile').click();
+$('importFile').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  let list, done = 0;
+  if (!await run('Reading backup…', 'Nothing was imported.', async () => { list = await readBackup(file); })) return;
+  const same = list.filter(i => items.some(j => j.id === i.id)).length;
+  if (!await ask(`Import ${plural(list.length)}?` + (same ? `\n\n${same} already in your closet will be replaced with the backup version.` : ''), 'Import')) return;
+  let failure;
+  await run('Importing…', 'The closet could not be reloaded. Reopen the site.', async () => {
+    try {
+      for (const item of list) { // one at a time, so a large backup never sits in memory
+        const {photo, original, ...rest} = item;
+        const full = {id: item.id, photo: await photo.arrayBuffer(), original: original && await original.arrayBuffer()};
+        rest.thumb = await item.thumb.arrayBuffer();
+        await store('readwrite', (s, photos) => { photos.put(full); return s.put(rest); });
+        done++;
+      }
+    } catch (err) { failure = err; }
+    await refresh();
+  });
+  await tell(failure ? explain(failure, `Only ${done} of ${plural(list.length)} were imported. You can import the same file again.`) : `${plural(done)} imported.`);
+};
+
+run('Opening your closet…', 'Your closet could not be opened. If this is a private window, use a normal one.', refresh);
+</script>
+</body>
+</html>
