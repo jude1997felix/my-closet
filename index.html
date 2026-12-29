@@ -8,6 +8,8 @@
 <meta name="apple-mobile-web-app-title" content="My Closet">
 <meta name="theme-color" content="#ffffff">
 <title>My Closet</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23174c3c'/><path d='M13 11a3 3 0 1 1 3 3v3L5 23h22l-11-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
 :root{--ink:#15191a;--soft:#5c6668;--line:#d5dbdb;--tile:#eef1f1;--accent:#174c3c;--danger:#a8211b;color-scheme:light}
@@ -73,6 +75,8 @@ textarea{width:100%;min-height:92px;padding:12px;border:1px solid var(--line);bo
 dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:0}
 dt{color:var(--soft)}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .warn{padding:16px;border-radius:12px;background:#fdf0d5}
+#install{margin:0 16px 14px}
+#cleanBtn{grid-column:1/-1;min-height:54px;border:2px solid var(--accent);color:var(--accent)}
 .center{flex:1;display:grid;align-content:center;gap:20px;padding:24px;text-align:center}
 .center button{min-height:60px;font-size:19px}
 dialog{width:min(92vw,400px);border:0;border-radius:18px;padding:22px}
@@ -91,6 +95,9 @@ dialog button{flex:1}
     <div><h1>My Closet</h1><p id="count" class="soft" role="status"></p></div>
     <button id="toBackup">Backup</button>
   </header>
+  <div id="install" class="warn stack" hidden>
+    <p id="installText"></p><button id="installBtn" class="main" hidden>Install app</button>
+  </div>
   <div id="filters" class="filters"></div>
   <div id="grid"></div>
   <div id="empty" class="soft" hidden></div>
@@ -111,6 +118,7 @@ dialog button{flex:1}
   </div></div>
   <div id="compare" hidden><span>Before</span><input id="slider" type="range" min="0" max="100" aria-label="Compare before and after"><span>After</span></div>
   <div id="tools" class="tools">
+    <button id="cleanBtn">Clean up photo</button>
     <button id="retake">Retake</button><button id="cropBtn">Crop</button><button id="rotate">Rotate</button>
     <button id="enhanceBtn" aria-pressed="false">Enhance</button><button id="reset" style="grid-column:1/-1" hidden>Undo all</button>
   </div>
@@ -157,6 +165,7 @@ dialog button{flex:1}
       <p><strong>Clearing your browser data deletes your closet.</strong> Your photos are stored only in this browser on this device. There is no other copy unless you export one.</p>
       <p><strong>On iPhone:</strong> add this site to your Home Screen and always open it from there. In a normal Safari tab, iOS can delete your closet if you don't open it for 7 days. Removing the Home Screen icon also deletes it.</p>
     </div>
+    <p id="kept" class="soft"></p>
     <p>A backup is one file with every photo and detail. Keep it somewhere other than this device, such as cloud storage.</p>
     <button id="export" class="main">Export backup</button>
     <button id="import">Import backup</button>
@@ -361,6 +370,46 @@ $('usePhoto').onclick = async () => {
   showForm();
 };
 
+/* clean up: cut the garment out, centre it on a plain background */
+function findGarment(c) {
+  const worker = new Worker('clean.js', {type: 'module'});
+  const {data} = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+  return new Promise((resolve, reject) => {
+    worker.onerror = () => reject(new Error('The clean-up tool could not be loaded. The first use needs an internet connection.'));
+    worker.onmessage = ({data: m}) => {
+      if (m.alpha) resolve(m.alpha);
+      else if (m.error) reject(new Error(m.error));
+      else $('busy').textContent = m.working ? 'Cleaning up…' : `Loading clean-up tool… ${m.progress}%`;
+    };
+    worker.postMessage({pixels: data, width: c.width, height: c.height}, [data.buffer]);
+  }).finally(() => worker.terminate()); // also frees its memory, which phones are short of
+}
+function cutOut(src, alpha) {
+  const {width: w, height: h} = src, cut = newCanvas(w, h), x = cut.getContext('2d');
+  x.drawImage(src, 0, 0);
+  const img = x.getImageData(0, 0, w, h), cols = new Uint32Array(w), rows = new Uint32Array(h);
+  let solid = 0;
+  for (let i = 0; i < alpha.length; i++) {
+    img.data[i * 4 + 3] = (alpha[i] - 64) * 2; // drop faint haze, firm up the edge
+    if (alpha[i] > 128) { solid++; cols[i % w]++; rows[i / w | 0]++; }
+  }
+  if (solid < alpha.length * .01) throw new Error('No item was found. Try a plain background with the whole item in view.');
+  x.putImageData(img, 0, 0);
+  // Ignore stray specks when measuring the garment.
+  const span = (counts, other) => { const real = n => n > other * .005; return [counts.findIndex(real), counts.findLastIndex(real) + 1]; };
+  const [l, right] = span(cols, h), [t, bottom] = span(rows, w), gw = right - l, gh = bottom - t;
+  const out = newCanvas(1200, 1600), o = out.getContext('2d'), k = Math.min(1030 / gw, 1380 / gh);
+  o.fillStyle = '#f4f4f2'; o.fillRect(0, 0, 1200, 1600);
+  o.imageSmoothingQuality = 'high';
+  o.shadowColor = 'rgba(0,0,0,.2)'; o.shadowBlur = 28; o.shadowOffsetY = 10;
+  o.drawImage(cut, l, t, gw, gh, (1200 - gw * k) / 2, (1600 - gh * k) / 2, gw * k, gh * k);
+  return out;
+}
+$('cleanBtn').onclick = () => run('Loading clean-up tool…', 'This photo could not be cleaned up. Your photo is unchanged.', async () => {
+  cur = cutOut(cur, await findGarment(cur));
+  touched = true; enhanceOn = false; drawStage();
+});
+
 /* crop box edges are fractions of the photo */
 function placeCrop() {
   const s = $('cropBox').style;
@@ -522,7 +571,11 @@ $('delete').onclick = async () => {
 
 /* ---------- backup: magic, header length, JSON header, then the raw photos in order ---------- */
 const MAGIC = 'MYCLOSET1\n';
-$('toBackup').onclick = () => show('backup');
+$('toBackup').onclick = async () => {
+  show('backup');
+  const kept = await navigator.storage?.persisted?.().catch(() => false);
+  $('kept').textContent = kept ? 'This browser has agreed not to clear your closet to free up space.' : '';
+};
 $('export').onclick = async () => {
   if (!items.length) return tell('Your closet is empty, so there is nothing to back up yet.');
   const parts = [], meta = [];
@@ -595,6 +648,19 @@ $('importFile').onchange = async e => {
   });
   await tell(failure ? explain(failure, `Only ${done} of ${plural(list.length)} were imported. You can import the same file again.`) : `${plural(done)} imported.`);
 };
+
+/* ---------- install and offline ---------- */
+navigator.serviceWorker?.register('sw.js').catch(console.error);
+if (navigator.standalone === false && navigator.maxTouchPoints > 1) {
+  $('installText').textContent = 'Before you add clothes: tap Share, then Add to Home Screen, and open My Closet from there. In this Safari tab, your closet can be deleted after 7 days.';
+  $('install').hidden = false;
+}
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  $('installText').textContent = 'Install My Closet to open it from your Home Screen, even offline.';
+  $('install').hidden = $('installBtn').hidden = false;
+  $('installBtn').onclick = () => { $('install').hidden = true; e.prompt(); };
+});
 
 run('Opening your closet…', 'Your closet could not be opened. If this is a private window, use a normal one.', refresh);
 </script>
