@@ -65,7 +65,7 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 #photo{max-width:none;background:var(--ink);color:#fff;--wall:var(--ink);--soft:#b4b7dc}
 #photo>*{width:100%;max-width:820px;margin-inline:auto}
 #photo button:focus-visible,#photo input:focus-visible{outline-color:#fff}
-#stage{display:grid;place-items:center;min-height:46vh;padding:8px 26px}
+#stage{display:grid;place-items:center;min-height:40vh;padding:4px 26px}
 #frame{position:relative}
 #frame canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:4px;background:#cdd2f1}
 #cropBox{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px var(--ink);background:rgba(255,255,255,.12);touch-action:none;cursor:move}
@@ -79,6 +79,13 @@ input[type=range]{flex:1;min-width:0;height:44px;accent-color:var(--pop)}
 .tools button{padding-inline:2px;background:#302f5c;color:#fff;font-size:16px}
 .tools button[aria-pressed=true]{background:#fff;color:var(--ink)}
 #cleanBtn{grid-column:1/-1;min-height:58px;background:var(--wall);background:#cdd2f1;color:var(--ink);font-size:18px}
+#cleanBtn:not([hidden]):has(+#erase:not([hidden])),#erase{grid-column:span 2;min-height:58px}
+#shopBtn{grid-column:1/-1}
+#frame.erasing{touch-action:none;cursor:crosshair}
+#mine{position:absolute;right:-14px;bottom:-6px;width:34%;aspect-ratio:3/4;object-fit:cover;border-radius:6px;border:3px solid #fff;transform:rotate(4deg)}
+#shop input{width:100%;min-height:52px;padding:0 16px;border:1.5px solid var(--line);border-radius:16px;font:inherit;color:inherit}
+#shop .stack>*{margin:0}
+#shop a{display:grid;place-items:center;min-height:54px;border-radius:99px;background:var(--ink);color:#fff;font-weight:700;text-decoration:none}
 #reset{grid-column:1/-1;background:none}
 #photo .bar{padding-top:12px;background:var(--ink)}
 #photo header{padding-block:calc(12px + env(safe-area-inset-top)) 8px}
@@ -116,7 +123,7 @@ dialog{width:min(92vw,400px);border:0;border-radius:28px;padding:26px;color:var(
 dialog::backdrop{background:rgba(23,22,58,.6)}
 dialog form{display:grid;gap:22px}
 dialog p{white-space:pre-line;font-size:18px}
-dialog div{display:flex;flex-direction:row-reverse;gap:10px}
+#ask div{display:flex;flex-direction:row-reverse;gap:10px}
 dialog button{flex:1;background:var(--wall)}
 #busy{position:fixed;inset:0;z-index:9;display:grid;align-content:center;justify-items:center;gap:20px;background:rgba(205,210,241,.93);color:var(--ink);font-size:21px;font-weight:750}
 #busy::before{content:"";width:130px;aspect-ratio:100/32;background:var(--hanger) center/contain no-repeat;transform-origin:50% 10%}
@@ -160,7 +167,7 @@ dialog button{flex:1;background:var(--wall)}
 <main id="photo" class="screen" hidden>
   <header><h2><span id="photoTitle">Photo</span> <span id="more" class="soft"></span></h2><button class="quiet" data-close>Cancel</button></header>
   <div id="stage"><div id="frame">
-    <canvas id="beforeC"></canvas><canvas id="afterC"></canvas>
+    <canvas id="beforeC"></canvas><canvas id="afterC"></canvas><img id="mine" alt="Your own photo, to compare" hidden>
     <div id="cropBox" hidden>
       <button data-h="lt" aria-label="Top left corner, use arrow keys"></button><button data-h="rt" aria-label="Top right corner, use arrow keys"></button>
       <button data-h="lb" aria-label="Bottom left corner, use arrow keys"></button><button data-h="rb" aria-label="Bottom right corner, use arrow keys"></button>
@@ -169,12 +176,15 @@ dialog button{flex:1;background:var(--wall)}
   <p id="hint" role="status" hidden>Part of this item is outside the photo. For a better result, retake it from further back.</p>
   <div id="compare" hidden><span>Before</span><input id="slider" type="range" min="0" max="100" aria-label="Compare before and after"><span>After</span></div>
   <div id="tools" class="tools">
-    <button id="cleanBtn">Scan garment</button>
+    <button id="cleanBtn">Scan garment</button><button id="erase" hidden>Erase</button>
     <button id="retake">Retake</button><button id="cropBtn">Crop</button><button id="rotate">Rotate</button>
-    <button id="enhanceBtn" aria-pressed="false">Enhance</button><button id="reset" style="grid-column:1/-1" hidden>Go back to the original photo</button>
+    <button id="enhanceBtn" aria-pressed="false">Enhance</button>
+    <button id="shopBtn">Use a shop photo instead</button>
+    <button id="reset" style="grid-column:1/-1" hidden>Go back to the original photo</button>
   </div>
   <div style="flex:1"></div>
   <div id="photoBar" class="bar"><button id="usePhoto" class="main">Use photo</button></div>
+  <div id="eraseBar" class="bar" hidden><button id="eraseUndo" disabled>Undo</button><button id="eraseDone" class="main">Done erasing</button></div>
   <div id="cropBar" class="bar" hidden><button id="cropCancel">Cancel</button><button id="cropApply" class="main">Apply crop</button></div>
 </main>
 
@@ -229,6 +239,16 @@ dialog button{flex:1;background:var(--wall)}
 <input id="gallery" type="file" accept="image/*" multiple hidden>
 <input id="importFile" type="file" hidden>
 <div id="busy" hidden><span id="busyText" role="status"></span><button id="skip" hidden>Skip</button></div>
+<dialog id="shop" aria-labelledby="shopTitle"><div class="stack">
+  <h2 id="shopTitle">Find a shop photo</h2>
+  <label for="shopWords">Brand and item</label>
+  <input id="shopWords" placeholder="e.g. Primark reindeer jumper" autocomplete="off" enterkeyhint="search">
+  <a id="shopSearch" target="_blank" rel="noopener noreferrer">Search Google Images</a>
+  <p>Open the picture that matches, press and hold it, and tap Copy. Then come back here.</p>
+  <button id="shopPaste" class="main">Paste photo</button>
+  <button id="shopGallery">I saved it to my photos</button>
+  <button id="shopClose" class="quiet">Cancel</button>
+</div></dialog>
 <dialog id="ask"><form method="dialog"><p></p><div><button value="ok" class="main"></button><button value="">Cancel</button></div></form></dialog>
 
 <script>
@@ -245,7 +265,7 @@ const CSS_COLOUR = {beige: '#dcc9a6', brown: '#76492b', red: '#c8262c', green: '
 const BLOBS = ['photo', 'original', 'thumb', 'mask'];
 
 let items = [], queue = [], draft = null, viewing = null, screen = 'home', homeScroll = 0, retaking = false;
-let cur, cut = false, enhanceOn = false, touched = false, crop, skipScan; // cut: cur is a garment on a transparent background
+let cur, cut = false, enhanceOn = false, touched = false, crop, skipScan, shopMode = false; // cut: cur is a garment on a transparent background
 
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const plural = n => `${n} item${n === 1 ? '' : 's'}`;
@@ -336,11 +356,12 @@ addEventListener('popstate', async () => {
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = leave);
 
 /* ---------- picking photos ---------- */
-function pick(source, retake) { retaking = retake; $(source).click(); }
+function pick(source, retake, shop = false) { retaking = retake; shopMode = shop; $(source).click(); }
 document.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pick(b.dataset.pick, false));
 for (const source of ['camera', 'gallery']) $(source).onchange = async e => {
   const files = [...e.target.files]; e.target.value = '';
   if (!files.length) return;
+  if (retaking && shopMode) return useShopPhoto(files[0]);
   if (retaking) {
     if (await openPhoto(files[0], source)) queue.splice(1, 0, ...files.slice(1));
     drawStage();
@@ -357,7 +378,7 @@ async function nextPhoto(source) {
 }
 const openPhoto = (file, source) => run('Opening photo…', 'This photo could not be opened. Try another one, or save it as a JPEG first.', async () => {
   const c = await toCanvas(file, 1600), blob = await toJpeg(c);
-  draft = {item: null, ...draft, source, original: blob, photo: blob, mask: null}; // photo === original means unedited
+  draft = {item: null, ...draft, source, original: blob, photo: blob, mask: null, shop: false}; // photo === original means unedited
   setCanvas(c);
 });
 
@@ -421,17 +442,19 @@ function enhance(src) {
 }
 
 /* ---------- photo screen ---------- */
-function setCanvas(c, isCut = false) { $('hint').hidden = true; cur = c; cut = isCut; enhanceOn = touched = false; endCrop(); }
+function setCanvas(c, isCut = false) { eraseMode(false); $('hint').hidden = true; cur = c; cut = isCut; enhanceOn = touched = false; endCrop(); }
 function paint(target, src) { target.width = src.width; target.height = src.height; target.getContext('2d').drawImage(src, 0, 0); }
 function drawStage() {
   const ratio = cur.width / cur.height;
-  $('frame').style.cssText = `aspect-ratio:${ratio};width:min(100%,calc(44vh * ${ratio}))`;
+  $('frame').style.cssText = `aspect-ratio:${ratio};width:min(100%,calc(39vh * ${ratio}))`;
   paint($('beforeC'), cur);
   if (enhanceOn) { paint($('afterC'), enhance(cur)); $('slider').value = 50; $('slider').oninput(); }
   $('afterC').hidden = $('compare').hidden = !enhanceOn;
   $('enhanceBtn').ariaPressed = String(enhanceOn);
   $('reset').hidden = !touched && !enhanceOn && draft.photo === draft.original;
-  $('photoTitle').textContent = cut ? 'Look right?' : 'Photo';
+  $('photoTitle').textContent = draft.shop ? 'Same item?' : cut ? 'Look right?' : 'Photo';
+  $('erase').hidden = !cut;
+  $('mine').hidden = !draft.shop;
   $('more').textContent = queue.length > 1 ? `· ${queue.length - 1} more` : '';
 }
 function showPhoto() { show('photo'); drawStage(); }
@@ -445,7 +468,7 @@ $('rotate').onclick = () => {
 };
 $('reset').onclick = () => run('Opening photo…', 'The original photo could not be opened.', async () => {
   const c = await toCanvas(draft.original, 1600);
-  draft.photo = draft.original; draft.mask = null; setCanvas(c); drawStage();
+  draft.photo = draft.original; draft.mask = null; draft.shop = false; setCanvas(c); drawStage();
 });
 $('usePhoto').onclick = async () => {
   if (touched || enhanceOn) {
@@ -469,7 +492,7 @@ function findGarment(c) {
     worker.onmessage = ({data: m}) => {
       if (m.alpha) resolve(m.alpha);
       else if (m.error) reject(new Error(m.error));
-      else $('busyText').textContent = m.working ? 'Scanning your garment…' : `Getting the scanner ready… ${m.progress}%`;
+      else $('busyText').textContent = m.working || `Getting the scanner ready… ${m.progress}% (part ${m.step} of 2)`;
     };
     worker.postMessage({pixels: data, width: c.width, height: c.height}, [data.buffer]);
   }).finally(() => worker.terminate()); // also frees its memory, which phones are short of
@@ -509,7 +532,7 @@ function evenLight(c) {
   }
   x.putImageData(img, 0, 0);
 }
-function cutOut(src, alpha) {
+function cutOut(src, alpha, keepLight) {
   const {width: w, height: h} = src, piece = newCanvas(w, h), x = piece.getContext('2d');
   x.drawImage(src, 0, 0);
   const img = x.getImageData(0, 0, w, h);
@@ -517,7 +540,7 @@ function cutOut(src, alpha) {
   for (let i = 0; i < alpha.length; i++) { img.data[i * 4 + 3] = (alpha[i] - 64) * 2; if (alpha[i] > 128) solid++; } // drop faint haze, firm up the edge
   if (solid < alpha.length * .01) throw new Error('No item was found. Try again with the whole item in view.');
   x.putImageData(img, 0, 0);
-  evenLight(piece);
+  if (!keepLight) evenLight(piece);
   const size = Math.hypot(w, h), turned = newCanvas(size, size), t = turned.getContext('2d', {willReadFrequently: true});
   t.translate(turned.width / 2, turned.height / 2); t.rotate(tilt(alpha, w, h)); t.drawImage(piece, -w / 2, -h / 2);
   // Measure the garment, ignoring stray specks.
@@ -525,9 +548,13 @@ function cutOut(src, alpha) {
   for (let i = 0; i < s * s; i++) if (a[i * 4 + 3] > 128) { cols[i % s]++; rows[i / s | 0]++; }
   const span = counts => { const real = n => n > s * .004; return [counts.findIndex(real), counts.findLastIndex(real) + 1]; };
   const [left, right] = span(cols), [top, bottom] = span(rows), gw = right - left, gh = bottom - top;
-  const out = newCanvas(1080, 1440), o = out.getContext('2d'), k = Math.min(1060 / gw, 1420 / gh);
+  // Centre on the neckline or waistband rather than the outline, so the hook meets the collar.
+  let first = s, last = 0;
+  for (let y = top; y < top + gh * .05; y++) for (let px = left; px < right; px++) if (a[(y * s + px) * 4 + 3] > 128) { first = Math.min(first, px); last = Math.max(last, px); }
+  const mid = (left + right) / 2, neck = Math.min(mid + gw * .1, Math.max(mid - gw * .1, (first + last) / 2)), half = Math.max(neck - left, right - neck);
+  const out = newCanvas(1080, 1440), o = out.getContext('2d'), k = Math.min(530 / half, 1420 / gh);
   o.imageSmoothingQuality = 'high';
-  o.drawImage(turned, left, top, gw, gh, (1080 - gw * k) / 2, 6, gw * k, gh * k); // starts at the top, where the hanger is
+  o.drawImage(turned, left, top, gw, gh, 540 - (neck - left) * k, 6, gw * k, gh * k); // starts at the top, where the hanger is
   return out;
 }
 // Scanning is automatic. If a scan ever crashes the page (an old phone running out of memory), it stays off until the button is used.
@@ -538,7 +565,7 @@ async function scan() {
   await run('Getting the scanner ready…', 'This photo could not be scanned, so it is unchanged. You can still use it.', async () => {
     const flat = cut ? await toCanvas(await toJpeg(cur), 1600) : cur, alpha = await findGarment(flat);
     if (!alpha) return; // skipped
-    cur = cutOut(flat, alpha);
+    cur = cutOut(flat, alpha, draft.shop);
     const {width: w, height: h} = flat, edge = alpha.reduce((n, a, i) => n + (a > 128 && (i % w < 2 || i % w > w - 3 || i < 2 * w || i >= (h - 2) * w)), 0) / 2;
     $('hint').hidden = edge < (w + h) * .03;
     cut = touched = true; enhanceOn = false; drawStage();
@@ -548,6 +575,63 @@ async function scan() {
 }
 $('skip').onclick = () => skipScan?.();
 $('cleanBtn').onclick = scan;
+
+/* eraser: rub out anything the scanner left behind */
+let beforeStroke;
+function eraseMode(on) {
+  $('eraseBar').hidden = !on; $('tools').hidden = $('photoBar').hidden = on;
+  $('frame').classList.toggle('erasing', on);
+  $('eraseUndo').disabled = true;
+}
+$('erase').onclick = () => { enhanceOn = false; drawStage(); $('mine').hidden = true; eraseMode(true); };
+$('eraseDone').onclick = () => { eraseMode(false); drawStage(); };
+$('eraseUndo').onclick = () => { cur = beforeStroke; paint($('beforeC'), cur); $('eraseUndo').disabled = true; };
+$('frame').addEventListener('pointerdown', e => {
+  const frame = $('frame');
+  if (!frame.classList.contains('erasing')) return;
+  frame.setPointerCapture(e.pointerId);
+  beforeStroke = cur; cur = newCanvas(cur.width, cur.height); paint(cur, beforeStroke);
+  const size = frame.getBoundingClientRect(), k = cur.width / size.width, at = m => [(m.clientX - size.left) * k, (m.clientY - size.top) * k];
+  let from = at(e);
+  const rub = m => {
+    const to = at(m);
+    for (const c of [cur, $('beforeC')]) {
+      const x = c.getContext('2d');
+      x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineWidth = 26 * k; // about a fingertip
+      x.beginPath(); x.moveTo(...from); x.lineTo(...to); x.stroke();
+      x.globalCompositeOperation = 'source-over';
+    }
+    from = to;
+  };
+  rub(e); touched = true; $('eraseUndo').disabled = false;
+  frame.onpointermove = rub;
+  frame.onpointerup = frame.onpointercancel = () => frame.onpointermove = null;
+});
+
+/* shop photo: only the words typed here leave the phone, and only when Search is tapped */
+$('shopWords').oninput = () => $('shopSearch').href = 'https://www.google.com/search?udm=2&q=' + encodeURIComponent($('shopWords').value.trim() || 'clothes');
+$('shopWords').onkeydown = e => { if (e.key === 'Enter') $('shopSearch').click(); };
+$('shopBtn').onclick = () => { if (!$('shopWords').value) $('shopWords').value = draft.item ? describe(draft.item) : ''; $('shopWords').oninput(); $('shop').showModal(); };
+$('shopClose').onclick = () => $('shop').close();
+$('shopGallery').onclick = () => { $('shop').close(); pick('gallery', true, true); };
+$('shopPaste').onclick = async () => {
+  let blob;
+  try {
+    for (const c of await navigator.clipboard.read()) { const type = c.types.find(t => t.startsWith('image/')); if (type) blob = await c.getType(type); }
+  } catch (e) { console.error(e); }
+  if (!blob) return tell('No picture was found to paste. Press and hold the picture itself, tap Copy (not Copy Link), then try again. If your phone asks, allow pasting.');
+  $('shop').close();
+  useShopPhoto(blob);
+};
+async function useShopPhoto(blob) {
+  const own = draft.original;
+  if (!await openPhoto(blob, draft.source)) return;
+  draft.original = own; draft.shop = touched = true; // their own photo stays as the original
+  setPhoto($('mine'), own);
+  $('shopWords').value = '';
+  drawStage();
+  if (autoScan()) scan();
+}
 
 /* crop box edges are fractions of the photo */
 function placeCrop() {
