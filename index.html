@@ -13,6 +13,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2317163a'/><path d='M13 11a3 3 0 1 1 3 3v3L5 23h22l-11-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
 :root{--ink:#17163a;--wall:#cdd2f1;--soft:#474870;--line:#a9aed6;--card:#f4f4f2;--pop:#ff5a36;--danger:#a01c14;color-scheme:light;
+  --hook:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 32' fill='none' stroke='%2317163a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M45 8a5 5 0 1 1 6.5 4.8Q50 13.500 50 15.500V20L39 24.500M50 20l11 4.500'/%3E%3C/svg%3E");
   --hanger:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 32' fill='none' stroke='%2317163a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M45 8a5 5 0 1 1 6.5 4.8Q50 13.500 50 15.500V18L8 31M50 18l42 13'/%3E%3C/svg%3E")}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -54,6 +55,8 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 #grid button::before,#savedItem::before{content:"";position:absolute;left:-18px;top:7px;width:100vw;height:7px;background:linear-gradient(#fff,#9b9fc6 45%,#4f507a)}
 .hang{position:relative;display:block;padding-top:32%;background:var(--hanger) top/100% auto no-repeat;transform-origin:50% 3%}
 .hang img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:5px;background:var(--card);box-shadow:0 14px 24px -8px rgba(23,22,58,.38)}
+.hang.cut{padding-top:17%;background:var(--hook) top/100% auto no-repeat}
+.hang.cut img{object-fit:contain;object-position:top;border-radius:0;background:none;box-shadow:none;filter:drop-shadow(0 9px 9px rgba(23,22,58,.32))}
 #empty{flex:1;display:grid;align-content:center;justify-items:center;gap:22px;padding:24px 36px 40px;text-align:center;font-size:20px;text-wrap:balance}
 #empty::before{content:"";width:210px;aspect-ratio:100/32;background:var(--hanger) center/contain no-repeat;transform-origin:50% 0}
 #install{margin:0 18px 14px}
@@ -64,11 +67,12 @@ button[aria-pressed=true]{background:var(--ink);color:#fff}
 #photo button:focus-visible,#photo input:focus-visible{outline-color:#fff}
 #stage{display:grid;place-items:center;min-height:46vh;padding:8px 26px}
 #frame{position:relative}
-#frame canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:4px}
+#frame canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:4px;background:#cdd2f1}
 #cropBox{position:absolute;border:2px solid #fff;box-shadow:0 0 0 1px var(--ink);background:rgba(255,255,255,.12);touch-action:none;cursor:move}
 #cropBox button{position:absolute;width:48px;height:48px;min-height:0;padding:0;background:none;touch-action:none;transform:none}
 #cropBox button::after{content:"";position:absolute;inset:12px;border-radius:50%;background:var(--pop);border:3px solid #fff}
 [data-h=lt]{left:-25px;top:-25px}[data-h=rt]{right:-25px;top:-25px}[data-h=lb]{left:-25px;bottom:-25px}[data-h=rb]{right:-25px;bottom:-25px}
+#hint{padding:0 18px 6px;text-align:center;font-weight:600;text-wrap:balance}
 #compare{display:flex;align-items:center;gap:12px;padding:0 18px}
 input[type=range]{flex:1;min-width:0;height:44px;accent-color:var(--pop)}
 .tools{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:6px 18px 0}
@@ -96,6 +100,7 @@ textarea{width:100%;min-height:100px;padding:14px 16px;border:0;border-radius:20
 #itemForm .stack{gap:30px}
 
 /* one item */
+#bigPhoto.cut{filter:drop-shadow(0 16px 16px rgba(23,22,58,.32))}
 #bigPhoto{display:block;width:calc(100% - 36px);margin:0 auto;max-height:66vh;object-fit:contain;view-transition-name:item;border-radius:8px}
 ::view-transition-group(item){animation-duration:.38s;animation-timing-function:cubic-bezier(.3,1.25,.5,1)}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
@@ -116,12 +121,19 @@ dialog button{flex:1;background:var(--wall)}
 #busy{position:fixed;inset:0;z-index:9;display:grid;align-content:center;justify-items:center;gap:20px;background:rgba(205,210,241,.93);color:var(--ink);font-size:21px;font-weight:750}
 #busy::before{content:"";width:130px;aspect-ratio:100/32;background:var(--hanger) center/contain no-repeat;transform-origin:50% 10%}
 
+#skip{background:#302f5c;color:#fff;min-width:150px}
+.scanning #busy{align-content:end;padding-bottom:calc(34px + env(safe-area-inset-bottom));color:#fff;background:linear-gradient(transparent 50%,var(--ink) 66%)}
+.scanning #busy::before{display:none}
+.scanning #frame{overflow:hidden}
+.scanning #frame::after{content:"";position:absolute;left:0;right:0;top:0;height:34%;border-bottom:4px solid var(--pop);background:linear-gradient(transparent,rgba(255,90,54,.4))}
 @media (prefers-reduced-motion:no-preference){
+  .scanning #frame::after{animation:scan 1.7s ease-in-out infinite alternate}
   .hang.in{animation:settle 1.5s cubic-bezier(.3,.1,.3,1) both}
   #busy::before{animation:sway 1.1s ease-in-out infinite alternate}
   #empty::before{animation:settle 2.4s both}
 }
 @keyframes settle{0%{transform:rotate(7deg)}22%{transform:rotate(-4.500deg)}45%{transform:rotate(2.600deg)}68%{transform:rotate(-1.200deg)}85%{transform:rotate(.500deg)}100%{transform:none}}
+@keyframes scan{from{transform:translateY(-90%)}to{transform:translateY(190%)}}
 @keyframes sway{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
 </style>
 </head>
@@ -146,7 +158,7 @@ dialog button{flex:1;background:var(--wall)}
 </main>
 
 <main id="photo" class="screen" hidden>
-  <header><h2>Photo <span id="more" class="soft"></span></h2><button class="quiet" data-close>Cancel</button></header>
+  <header><h2><span id="photoTitle">Photo</span> <span id="more" class="soft"></span></h2><button class="quiet" data-close>Cancel</button></header>
   <div id="stage"><div id="frame">
     <canvas id="beforeC"></canvas><canvas id="afterC"></canvas>
     <div id="cropBox" hidden>
@@ -154,11 +166,12 @@ dialog button{flex:1;background:var(--wall)}
       <button data-h="lb" aria-label="Bottom left corner, use arrow keys"></button><button data-h="rb" aria-label="Bottom right corner, use arrow keys"></button>
     </div>
   </div></div>
+  <p id="hint" role="status" hidden>Part of this item is outside the photo. For a better result, retake it from further back.</p>
   <div id="compare" hidden><span>Before</span><input id="slider" type="range" min="0" max="100" aria-label="Compare before and after"><span>After</span></div>
   <div id="tools" class="tools">
-    <button id="cleanBtn">Clean up photo</button>
+    <button id="cleanBtn">Scan garment</button>
     <button id="retake">Retake</button><button id="cropBtn">Crop</button><button id="rotate">Rotate</button>
-    <button id="enhanceBtn" aria-pressed="false">Enhance</button><button id="reset" style="grid-column:1/-1" hidden>Undo all</button>
+    <button id="enhanceBtn" aria-pressed="false">Enhance</button><button id="reset" style="grid-column:1/-1" hidden>Go back to the original photo</button>
   </div>
   <div style="flex:1"></div>
   <div id="photoBar" class="bar"><button id="usePhoto" class="main">Use photo</button></div>
@@ -215,7 +228,7 @@ dialog button{flex:1;background:var(--wall)}
 <input id="camera" type="file" accept="image/*" capture="environment" hidden>
 <input id="gallery" type="file" accept="image/*" multiple hidden>
 <input id="importFile" type="file" hidden>
-<div id="busy" role="status" hidden></div>
+<div id="busy" hidden><span id="busyText" role="status"></span><button id="skip" hidden>Skip</button></div>
 <dialog id="ask"><form method="dialog"><p></p><div><button value="ok" class="main"></button><button value="">Cancel</button></div></form></dialog>
 
 <script>
@@ -229,10 +242,10 @@ const CHOICES = {
 };
 const TITLES = {category: 'Category', colour: 'Main colour', occasions: 'Occasions', warmth: 'Warmth'};
 const CSS_COLOUR = {beige: '#dcc9a6', brown: '#76492b', red: '#c8262c', green: '#2f7d45', blue: '#2f6fd0', gold: '#c9a227', multicolour: 'conic-gradient(#d33,#eb3,#3a5,#38d,#93c,#d33)'};
-const BLOBS = ['photo', 'original', 'thumb'];
+const BLOBS = ['photo', 'original', 'thumb', 'mask'];
 
 let items = [], queue = [], draft = null, viewing = null, screen = 'home', homeScroll = 0, retaking = false;
-let cur, enhanceOn = false, touched = false, crop;
+let cur, cut = false, enhanceOn = false, touched = false, crop, skipScan; // cut: cur is a garment on a transparent background
 
 const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const plural = n => `${n} item${n === 1 ? '' : 's'}`;
@@ -283,7 +296,7 @@ function ask(text, ok, cancel = true) {
 }
 const tell = text => ask(text, 'OK', false);
 async function run(label, failText, job) {
-  $('busy').textContent = label; $('busy').hidden = false;
+  $('busyText').textContent = label; $('busy').hidden = false;
   await new Promise(r => setTimeout(r, 30)); // let the label paint
   try { await job(); return true; }
   catch (e) { $('busy').hidden = true; await tell(explain(e, failText)); return false; }
@@ -331,56 +344,76 @@ for (const source of ['camera', 'gallery']) $(source).onchange = async e => {
   if (retaking) {
     if (await openPhoto(files[0], source)) queue.splice(1, 0, ...files.slice(1));
     drawStage();
+    if (!cut && !touched && autoScan()) scan();
   } else { queue = files; nextPhoto(source); }
 };
 async function nextPhoto(source) {
   while (queue.length) {
     draft = null;
-    if (await openPhoto(queue[0], source)) { fillForm({}); return showPhoto(); }
+    if (await openPhoto(queue[0], source)) { fillForm({}); showPhoto(); if (autoScan()) scan(); return; }
     queue.shift();
   }
   if (screen !== 'home') leave();
 }
 const openPhoto = (file, source) => run('Opening photo…', 'This photo could not be opened. Try another one, or save it as a JPEG first.', async () => {
   const c = await toCanvas(file, 1600), blob = await toJpeg(c);
-  draft = {item: null, ...draft, source, original: blob, photo: blob}; // photo === original means unedited
+  draft = {item: null, ...draft, source, original: blob, photo: blob, mask: null}; // photo === original means unedited
   setCanvas(c);
 });
 
 /* ---------- image work ---------- */
 function newCanvas(w, h) { return el('canvas', {width: Math.max(1, Math.round(w)), height: Math.max(1, Math.round(h))}); }
-async function toCanvas(blob, max) {
+async function toCanvas(blob, max, clear = false) {
   const img = new Image(), url = URL.createObjectURL(blob);
   try {
     img.src = url;
     await img.decode();
     const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const c = newCanvas(img.naturalWidth * k, img.naturalHeight * k), x = c.getContext('2d');
-    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    if (!clear) { x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); }
     x.imageSmoothingQuality = 'high';
     x.drawImage(img, 0, 0, c.width, c.height);
     return c;
   } finally { URL.revokeObjectURL(url); }
 }
-const toJpeg = c => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('The browser ran out of memory for this photo.')), 'image/jpeg', .85));
+const encode = (c, type) => new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('The browser ran out of memory for this photo.')), type, .85));
+function toJpeg(c) {
+  const flat = newCanvas(c.width, c.height), x = flat.getContext('2d');
+  x.fillStyle = '#f4f4f2'; x.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < (cut ? 4 : 1); i++) x.drawImage(c, 0, 0); // repeats keep the backdrop out of a cut garment's soft edge
+  return encode(flat, 'image/jpeg');
+}
+// A cut garment is saved as a JPEG plus a small mask: about a fifth of the size of one transparent PNG.
+function toMask(c) {
+  const m = newCanvas(c.width, c.height), x = m.getContext('2d');
+  x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillRect(0, 0, c.width, c.height);
+  return encode(m, 'image/png');
+}
+async function openSaved(photo, mask, max) {
+  const c = await toCanvas(photo, max);
+  if (mask) { const x = c.getContext('2d'); x.globalCompositeOperation = 'destination-in'; x.drawImage(await toCanvas(mask, max, true), 0, 0, c.width, c.height); x.globalCompositeOperation = 'source-over'; }
+  return c;
+}
 
 function enhance(src) {
   const {width: w, height: h} = src, out = newCanvas(w, h), x = out.getContext('2d');
   x.drawImage(src, 0, 0);
   const img = x.getImageData(0, 0, w, h), d = img.data, n = w * h, lum = new Uint8Array(n), hist = new Uint32Array(256);
-  for (let i = 0; i < n; i++) hist[lum[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8]++;
-  const percentile = p => { let sum = 0, v = 0; while (v < 255 && (sum += hist[v]) < n * p) v++; return v; };
+  let seen = 0;
+  for (let i = 0; i < n; i++) { lum[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8; if (d[i * 4 + 3] > 128) { hist[lum[i]]++; seen++; } }
+  const solid = i => d[i * 4 + 3] === 255;
+  const percentile = p => { let sum = 0, v = 0; while (v < 255 && (sum += hist[v]) < seen * p) v++; return v; };
   // Contrast: stretch the 1%-99% range. Gain is capped so a plain black or white garment keeps its colour.
   const lo = percentile(.01), range = Math.max(1, percentile(.99) - lo), gain = Math.min(1.5, 255 / range);
   const base = range < 255 ? lo * (255 - range * gain) / (255 - range) : 0;
   const stretch = v => Math.min(255, Math.max(0, (v - lo) * gain + base));
   // Brightness: only ever lift, and gently.
-  let mean = 0; for (let v = 0; v < 256; v++) mean += hist[v] * stretch(v) / 255 / n;
+  let mean = 0; for (let v = 0; v < 256; v++) mean += hist[v] * stretch(v) / 255 / Math.max(1, seen);
   const gamma = Math.min(1, Math.max(.75, Math.log(.5) / Math.log(Math.min(.99, Math.max(.01, mean)))));
   const lut = Float32Array.from({length: 256}, (_, v) => 255 * (stretch(v) / 255) ** gamma);
   // Sharpness: add back local luminance detail (d is clamped to 0-255 by the browser).
   for (let y = 0, i = 0; y < h; y++) for (let px = 0; px < w; px++, i++) {
-    const edge = y && px && y < h - 1 && px < w - 1 ? .25 * (4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - w] - lum[i + w]) : 0;
+    const edge = y && px && y < h - 1 && px < w - 1 && solid(i - 1) && solid(i + 1) && solid(i - w) && solid(i + w) ? .25 * (4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - w] - lum[i + w]) : 0;
     for (let k = i * 4; k < i * 4 + 3; k++) d[k] = lut[d[k]] + edge;
   }
   x.putImageData(img, 0, 0);
@@ -388,7 +421,7 @@ function enhance(src) {
 }
 
 /* ---------- photo screen ---------- */
-function setCanvas(c) { cur = c; enhanceOn = touched = false; endCrop(); }
+function setCanvas(c, isCut = false) { $('hint').hidden = true; cur = c; cut = isCut; enhanceOn = touched = false; endCrop(); }
 function paint(target, src) { target.width = src.width; target.height = src.height; target.getContext('2d').drawImage(src, 0, 0); }
 function drawStage() {
   const ratio = cur.width / cur.height;
@@ -398,6 +431,7 @@ function drawStage() {
   $('afterC').hidden = $('compare').hidden = !enhanceOn;
   $('enhanceBtn').ariaPressed = String(enhanceOn);
   $('reset').hidden = !touched && !enhanceOn && draft.photo === draft.original;
+  $('photoTitle').textContent = cut ? 'Look right?' : 'Photo';
   $('more').textContent = queue.length > 1 ? `· ${queue.length - 1} more` : '';
 }
 function showPhoto() { show('photo'); drawStage(); }
@@ -411,55 +445,109 @@ $('rotate').onclick = () => {
 };
 $('reset').onclick = () => run('Opening photo…', 'The original photo could not be opened.', async () => {
   const c = await toCanvas(draft.original, 1600);
-  draft.photo = draft.original; setCanvas(c); drawStage();
+  draft.photo = draft.original; draft.mask = null; setCanvas(c); drawStage();
 });
 $('usePhoto').onclick = async () => {
   if (touched || enhanceOn) {
-    const ok = await run('Preparing photo…', 'This photo could not be prepared.', async () => { draft.photo = await toJpeg(enhanceOn ? $('afterC') : cur); });
+    const ok = await run('Preparing photo…', 'This photo could not be prepared.', async () => {
+      const final = enhanceOn ? $('afterC') : cur, photo = await toJpeg(final);
+      draft.mask = cut ? await toMask(final) : null;
+      draft.photo = photo;
+    });
     if (!ok) return;
   }
   showForm();
 };
 
-/* clean up: cut the garment out, centre it on a plain background */
+/* scanner: cut the garment out, straighten it, even the light, fit it to the hanger */
 function findGarment(c) {
   const worker = new Worker('clean.js', {type: 'module'});
   const {data} = c.getContext('2d').getImageData(0, 0, c.width, c.height);
   return new Promise((resolve, reject) => {
-    worker.onerror = () => reject(new Error('The clean-up tool could not be loaded. The first use needs an internet connection.'));
+    skipScan = () => resolve(null);
+    worker.onerror = () => reject(new Error('The scanner could not be loaded. The first use needs an internet connection.'));
     worker.onmessage = ({data: m}) => {
       if (m.alpha) resolve(m.alpha);
       else if (m.error) reject(new Error(m.error));
-      else $('busy').textContent = m.working ? 'Cleaning up…' : `Loading clean-up tool… ${m.progress}%`;
+      else $('busyText').textContent = m.working ? 'Scanning your garment…' : `Getting the scanner ready… ${m.progress}%`;
     };
     worker.postMessage({pixels: data, width: c.width, height: c.height}, [data.buffer]);
   }).finally(() => worker.terminate()); // also frees its memory, which phones are short of
 }
-function cutOut(src, alpha) {
-  const {width: w, height: h} = src, cut = newCanvas(w, h), x = cut.getContext('2d');
-  x.drawImage(src, 0, 0);
-  const img = x.getImageData(0, 0, w, h), cols = new Uint32Array(w), rows = new Uint32Array(h);
-  let solid = 0;
-  for (let i = 0; i < alpha.length; i++) {
-    img.data[i * 4 + 3] = (alpha[i] - 64) * 2; // drop faint haze, firm up the edge
-    if (alpha[i] > 128) { solid++; cols[i % w]++; rows[i / w | 0]++; }
+// Clothes are nearly symmetrical, so the best mirror match shows how far the garment is tilted. Returns radians.
+function tilt(alpha, w, h) {
+  const step = Math.max(w, h) / 90, points = [];
+  let sx = 0, sy = 0;
+  for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (alpha[(y | 0) * w + (x | 0)] > 128) {
+    if (x < step || y < step || x >= w - 2 * step || y >= h - 2 * step) return 0; // runs out of the photo, so its shape can't be trusted
+    points.push([x / step, y / step]); sx += x / step; sy += y / step;
   }
-  if (solid < alpha.length * .01) throw new Error('No item was found. Try a plain background with the whole item in view.');
+  const n = points.length, match = deg => {
+    const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180), cells = new Set();
+    const turned = points.map(([x, y]) => [Math.round((x - sx / n) * c - (y - sy / n) * s), Math.round((x - sx / n) * s + (y - sy / n) * c)]);
+    for (const [x, y] of turned) cells.add(x + ',' + y);
+    return turned.filter(([x, y]) => cells.has(-x + ',' + y)).length / n;
+  };
+  let best = 0, top = match(0) + .02; // only turn for a clear improvement
+  for (let deg = -20; deg <= 20; deg++) { const m = match(deg); if (m > top) { top = m; best = deg; } }
+  return best * Math.PI / 180;
+}
+// Softens shadows and creases by pulling each area's brightness towards the garment's average. Real light or dark panels are left alone.
+function evenLight(c) {
+  const {width: w, height: h} = c, small = newCanvas(9, 9 * h / w), blur = newCanvas(w, h), x = c.getContext('2d'), b = blur.getContext('2d');
+  small.getContext('2d').drawImage(c, 0, 0, small.width, small.height);
+  b.imageSmoothingQuality = 'high'; b.drawImage(small, 0, 0, w, h);
+  const img = x.getImageData(0, 0, w, h), d = img.data, low = b.getImageData(0, 0, w, h).data;
+  const lum = (a, i) => a[i] * .3 + a[i + 1] * .59 + a[i + 2] * .11;
+  let sum = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { sum += lum(d, i); n++; }
+  const mean = sum / n * 1.1; // aim slightly brighter: indoor photos are usually dim
+  for (let i = 0; i < d.length; i += 4) if (d[i + 3]) {
+    const ratio = Math.max(1, lum(low, i)) / mean, trust = Math.min(1, Math.max(0, (ratio - .35) / .2)) * Math.min(1, Math.max(0, (1.9 - ratio) / .3));
+    const gain = 1 + (ratio ** -.7 - 1) * trust;
+    for (let k = i; k < i + 3; k++) d[k] *= gain;
+  }
   x.putImageData(img, 0, 0);
-  // Ignore stray specks when measuring the garment.
-  const span = (counts, other) => { const real = n => n > other * .005; return [counts.findIndex(real), counts.findLastIndex(real) + 1]; };
-  const [l, right] = span(cols, h), [t, bottom] = span(rows, w), gw = right - l, gh = bottom - t;
-  const out = newCanvas(1200, 1600), o = out.getContext('2d'), k = Math.min(1030 / gw, 1380 / gh);
-  o.fillStyle = '#f4f4f2'; o.fillRect(0, 0, 1200, 1600);
+}
+function cutOut(src, alpha) {
+  const {width: w, height: h} = src, piece = newCanvas(w, h), x = piece.getContext('2d');
+  x.drawImage(src, 0, 0);
+  const img = x.getImageData(0, 0, w, h);
+  let solid = 0;
+  for (let i = 0; i < alpha.length; i++) { img.data[i * 4 + 3] = (alpha[i] - 64) * 2; if (alpha[i] > 128) solid++; } // drop faint haze, firm up the edge
+  if (solid < alpha.length * .01) throw new Error('No item was found. Try again with the whole item in view.');
+  x.putImageData(img, 0, 0);
+  evenLight(piece);
+  const size = Math.hypot(w, h), turned = newCanvas(size, size), t = turned.getContext('2d', {willReadFrequently: true});
+  t.translate(turned.width / 2, turned.height / 2); t.rotate(tilt(alpha, w, h)); t.drawImage(piece, -w / 2, -h / 2);
+  // Measure the garment, ignoring stray specks.
+  const s = turned.width, a = t.getImageData(0, 0, s, s).data, cols = new Uint32Array(s), rows = new Uint32Array(s);
+  for (let i = 0; i < s * s; i++) if (a[i * 4 + 3] > 128) { cols[i % s]++; rows[i / s | 0]++; }
+  const span = counts => { const real = n => n > s * .004; return [counts.findIndex(real), counts.findLastIndex(real) + 1]; };
+  const [left, right] = span(cols), [top, bottom] = span(rows), gw = right - left, gh = bottom - top;
+  const out = newCanvas(1080, 1440), o = out.getContext('2d'), k = Math.min(1060 / gw, 1420 / gh);
   o.imageSmoothingQuality = 'high';
-  o.shadowColor = 'rgba(0,0,0,.2)'; o.shadowBlur = 28; o.shadowOffsetY = 10;
-  o.drawImage(cut, l, t, gw, gh, (1200 - gw * k) / 2, (1600 - gh * k) / 2, gw * k, gh * k);
+  o.drawImage(turned, left, top, gw, gh, (1080 - gw * k) / 2, 6, gw * k, gh * k); // starts at the top, where the hanger is
   return out;
 }
-$('cleanBtn').onclick = () => run('Loading clean-up tool…', 'This photo could not be cleaned up. Your photo is unchanged.', async () => {
-  cur = cutOut(cur, await findGarment(cur));
-  touched = true; enhanceOn = false; drawStage();
-});
+// Scanning is automatic. If a scan ever crashes the page (an old phone running out of memory), it stays off until the button is used.
+const autoScan = () => localStorage.autoScan !== 'off';
+async function scan() {
+  localStorage.autoScan = 'off';
+  document.body.classList.add('scanning'); $('skip').hidden = false;
+  await run('Getting the scanner ready…', 'This photo could not be scanned, so it is unchanged. You can still use it.', async () => {
+    const flat = cut ? await toCanvas(await toJpeg(cur), 1600) : cur, alpha = await findGarment(flat);
+    if (!alpha) return; // skipped
+    cur = cutOut(flat, alpha);
+    const {width: w, height: h} = flat, edge = alpha.reduce((n, a, i) => n + (a > 128 && (i % w < 2 || i % w > w - 3 || i < 2 * w || i >= (h - 2) * w)), 0) / 2;
+    $('hint').hidden = edge < (w + h) * .03;
+    cut = touched = true; enhanceOn = false; drawStage();
+  });
+  document.body.classList.remove('scanning'); $('skip').hidden = true;
+  delete localStorage.autoScan;
+}
+$('skip').onclick = () => skipScan?.();
+$('cleanBtn').onclick = scan;
 
 /* crop box edges are fractions of the photo */
 function placeCrop() {
@@ -537,7 +625,7 @@ function showForm() {
 $('editPhoto').onclick = async () => {
   // An item opened for editing has no canvas yet; a new photo keeps its editing state.
   if (draft.loaded === false) {
-    const ok = await run('Opening photo…', 'This photo could not be opened.', async () => setCanvas(await toCanvas(draft.photo, 1600)));
+    const ok = await run('Opening photo…', 'This photo could not be opened.', async () => setCanvas(await openSaved(draft.photo, draft.mask, 1600), !!draft.mask));
     if (!ok) return;
     draft.loaded = true;
   }
@@ -551,12 +639,14 @@ $('itemForm').onsubmit = async e => {
       id: old?.id || `${now}-${Math.random().toString(36).slice(2, 10)}`,
       createdAt: old?.createdAt || now, updatedAt: now,
       category: f.get('category'), colour: f.get('colour') || '', occasions: f.getAll('occasions'), warmth: f.get('warmth') || '', notes: f.get('notes').trim(),
-      thumb: old?.thumb,
+      thumb: old?.thumb, cut: old?.cut || false,
     };
     let full;
     if (draft.photo !== draft.savedPhoto) {
-      item.thumb = await (await toJpeg(await toCanvas(draft.photo, 480))).arrayBuffer();
-      full = {id: item.id, photo: await draft.photo.arrayBuffer(), original: draft.original === draft.photo ? null : await draft.original.arrayBuffer()};
+      const small = await openSaved(draft.photo, draft.mask, 480);
+      item.cut = !!draft.mask;
+      item.thumb = await (await encode(small, item.cut ? 'image/png' : 'image/jpeg')).arrayBuffer();
+      full = {id: item.id, photo: await draft.photo.arrayBuffer(), original: draft.original === draft.photo ? null : await draft.original.arrayBuffer(), mask: draft.mask && await draft.mask.arrayBuffer()};
     }
     await store('readwrite', (s, photos) => { if (full) photos.put(full); return s.put(item); });
     draft = null;
@@ -576,7 +666,7 @@ $('itemForm').onsubmit = async e => {
 /* ---------- browsing ---------- */
 const swing = new IntersectionObserver(seen => seen.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); swing.unobserve(e.target); } }));
 function hang(i) {
-  const h = el('span', {className: 'hang'}, el('img', {loading: 'lazy', alt: describe(i), src: URL.createObjectURL(jpeg(i.thumb))}));
+  const h = el('span', {className: i.cut ? 'hang cut' : 'hang'}, el('img', {loading: 'lazy', alt: describe(i), src: URL.createObjectURL(jpeg(i.thumb))}));
   swing.observe(h);
   return h;
 }
@@ -603,6 +693,7 @@ async function showItem(id) {
   const i = find();
   $('viewTitle').textContent = describe(i);
   $('bigPhoto').alt = describe(i);
+  $('bigPhoto').classList.toggle('cut', !!i.cut);
   setPhoto($('bigPhoto'), jpeg(i.thumb)); // replaced by the full photo below
   $('showOriginal').hidden = true; $('showOriginal').ariaPressed = 'false';
   $('facts').replaceChildren(...[['Occasions', i.occasions.join(', ')], ['Warmth', i.warmth], ['Notes', i.notes]]
@@ -610,20 +701,22 @@ async function showItem(id) {
   show('view');
   try {
     const full = await loadPhotos(id);
+    const best = full.mask ? await encode(await openSaved(jpeg(full.photo), jpeg(full.mask), 1600), 'image/png') : jpeg(full.photo);
     if (viewing !== id || find() !== i) return;
-    setPhoto($('bigPhoto'), jpeg(full.photo));
+    setPhoto($('bigPhoto'), best);
     $('showOriginal').hidden = !full.original;
     $('showOriginal').onclick = e => {
       const on = e.target.ariaPressed !== 'true';
       e.target.ariaPressed = String(on);
-      setPhoto($('bigPhoto'), jpeg(on ? full.original : full.photo));
+      $('bigPhoto').classList.toggle('cut', !on && !!i.cut);
+      setPhoto($('bigPhoto'), on ? jpeg(full.original) : best);
     };
   } catch (e) { tell(explain(e, 'The full-size photo could not be opened.')); }
 }
 $('edit').onclick = () => run('Opening…', 'This item could not be opened for editing.', async () => {
   const item = find(), full = await loadPhotos(item.id), photo = jpeg(full.photo);
   queue = [];
-  draft = {item, photo, savedPhoto: photo, original: full.original ? jpeg(full.original) : photo, loaded: false};
+  draft = {item, photo, savedPhoto: photo, mask: full.mask ? jpeg(full.mask) : null, original: full.original ? jpeg(full.original) : photo, loaded: false};
   fillForm(item); showForm();
 });
 $('delete').onclick = async () => {
@@ -680,6 +773,8 @@ async function readBackup(file) {
       category: known('category', m.category) || 'other', colour: known('colour', m.colour), warmth: known('warmth', m.warmth),
       occasions: CHOICES.occasions.filter(o => m.occasions?.includes?.(o)), notes: String(m.notes || ''),
     };
+    m.mask ??= 0; // backups made before the scanner have none
+    item.cut = m.mask > 0;
     if (typeof m.id !== 'string' || !m.id || !m.photo || !m.thumb || BLOBS.some(k => !Number.isInteger(m[k]) || m[k] < 0)) throw bad('The backup file is damaged.');
     for (const k of BLOBS) { item[k] = m[k] ? file.slice(pos, pos + m[k]) : null; pos += m[k]; }
     return item;
@@ -699,8 +794,8 @@ $('importFile').onchange = async e => {
   await run('Importing…', 'The closet could not be reloaded. Reopen the site.', async () => {
     try {
       for (const item of list) { // one at a time, so a large backup never sits in memory
-        const {photo, original, ...rest} = item;
-        const full = {id: item.id, photo: await photo.arrayBuffer(), original: original && await original.arrayBuffer()};
+        const {photo, original, mask, ...rest} = item;
+        const full = {id: item.id, photo: await photo.arrayBuffer(), original: original && await original.arrayBuffer(), mask: mask && await mask.arrayBuffer()};
         rest.thumb = await item.thumb.arrayBuffer();
         await store('readwrite', (s, photos) => { photos.put(full); return s.put(rest); });
         done++;
@@ -714,7 +809,7 @@ $('importFile').onchange = async e => {
 /* ---------- install and offline ---------- */
 navigator.serviceWorker?.register('sw.js').catch(console.error);
 if (navigator.standalone === false && navigator.maxTouchPoints > 1) {
-  $('installText').textContent = 'Before you add clothes: tap Share, then Add to Home Screen, and open My Closet from there. In this Safari tab, your closet can be deleted after 7 days.';
+  $('installText').textContent = 'Before you add clothes: tap the Share button, then Add to Home Screen, and open My Closet from there. In a browser tab, your closet can be deleted after 7 days.';
   $('install').hidden = false;
 }
 addEventListener('beforeinstallprompt', e => {
